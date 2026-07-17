@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SelvaViva Chanchamayo | App</title>
+
+    <!-- Font Awesome para Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts (Inter para texto, Playfair Display para títulos elegantes) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        jungleDark: '#064e3b',
+                        leafGreen: '#16a34a',
+                        riverTeal: '#0d9488',
+                        warmOrange: '#ea580c',
+                        sunYellow: '#eab308'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React y ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel para compilar JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f3f4f6; /* Fondo gris claro para escritorio */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        
+        /* Ocultar scrollbar para un look más limpio de App */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animaciones base */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <!-- Contenedor principal donde React inyectará la app -->
+    <div id="root"></div>
+
+    <!-- Script principal de la aplicación -->
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Datos de prueba (Mock Data)
+        const MOCK_PLACES = [
+            { id: 1, name: 'Catarata Esperanza', category: 'Naturaleza', district: 'San Ramón', difficulty: 'Moderada', price: 5, duration: 120, rating: 4.8, image: 'https://images.unsplash.com/photo-1432277209700-1c094406201e?auto=format&fit=crop&q=80&w=800', tags: ['Caminatas', 'Agua', 'Aventura'], suitableFor: ['Amigos', 'Pareja', 'Solo'], status: 'Abierto' },
+            { id: 2, name: 'Finca Aroma Verde', category: 'Café', district: 'La Merced', difficulty: 'Baja', price: 25, duration: 120, rating: 4.9, image: 'https://images.unsplash.com/photo-1611162458324-aae1eb4129a4?auto=format&fit=crop&q=80&w=800', tags: ['Degustación', 'Cultura', 'Relajación'], suitableFor: ['Todos', 'Familia', 'Niños', 'Adultos mayores'], status: 'Abierto' },
+            { id: 3, name: 'Mirador Selva Alta', category: 'Fotografía', district: 'La Merced', difficulty: 'Baja', price: 0, duration: 60, rating: 4.5, image: 'https://images.unsplash.com/photo-1518182170546-076616fd67e9?auto=format&fit=crop&q=80&w=800', tags: ['Paisajes', 'Atardecer'], suitableFor: ['Todos', 'Familia'], status: 'Abierto' },
+            { id: 4, name: 'Café de la Abuela', category: 'Gastronomía', district: 'San Ramón', difficulty: 'Baja', price: 15, duration: 45, rating: 4.7, image: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&q=80&w=800', tags: ['Desayunos', 'Postres', 'Café'], suitableFor: ['Todos'], status: 'Abierto' },
+            { id: 5, name: 'EcoLodge Bosque Vivo', category: 'Hospedaje', district: 'Pichanaqui', difficulty: 'Baja', price: 90, duration: 1440, rating: 4.6, image: 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&q=80&w=800', tags: ['Naturaleza', 'Descanso'], suitableFor: ['Pareja', 'Familia'], status: 'Requiere reserva' },
+            { id: 6, name: 'Piscina El Encanto', category: 'Recreación', district: 'La Merced', difficulty: 'Baja', price: 10, duration: 180, rating: 4.3, image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=800', tags: ['Agua', 'Familiar'], suitableFor: ['Familia', 'Niños'], status: 'Alta afluencia' },
+            { id: 7, name: 'Sabores de la Selva', category: 'Gastronomía', district: 'La Merced', difficulty: 'Baja', price: 25, duration: 90, rating: 4.5, image: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&q=80&w=800', tags: ['Almuerzo', 'Comida Típica'], suitableFor: ['Todos'], status: 'Abierto' },
+            { id: 8, name: 'Aventura Río Verde', category: 'Aventura', district: 'Pichanaqui', difficulty: 'Alta', price: 60, duration: 180, rating: 4.9, image: 'https://images.unsplash.com/photo-1533560904424-a0c61dc306fc?auto=format&fit=crop&q=80&w=800', tags: ['Canotaje', 'Adrenalina'], suitableFor: ['Amigos', 'Solo', 'Pareja'], status: 'Solo con guía' }
+        ];
+
+        // Componente Icono Helper (Para FontAwesome)
+        const Icon = ({ solid = true, name, className = '', onClick }) => (
+            <i className={`${solid ? 'fa-solid' : 'fa-regular'} fa-${name} ${className}`} onClick={onClick}></i>
+        );
+
+        // VISTA 1: ONBOARDING
+        const Onboarding = ({ onComplete }) => {
+            const [step, setStep] = useState(0);
+            const slides = [
+                { title: "Descubre Chanchamayo", text: "Encuentra cataratas, fincas, sabores, aventura y cultura en un solo lugar.", img: "https://images.unsplash.com/photo-1518182170546-076616fd67e9?auto=format&fit=crop&q=80&w=800" },
+                { title: "Crea tu propia ruta", text: "Dinos cuánto tiempo tienes, cuánto deseas gastar y qué te gusta.", img: "https://images.unsplash.com/photo-1432277209700-1c094406201e?auto=format&fit=crop&q=80&w=800" },
+                { title: "Conecta con locales", text: "Reserva experiencias, descubre emprendimientos y vive la selva desde adentro.", img: "https://images.unsplash.com/photo-1611162458324-aae1eb4129a4?auto=format&fit=crop&q=80&w=800" }
+            ];
+
+            return (
+                <div className="h-full w-full flex flex-col bg-white relative overflow-hidden fade-in">
+                    <img src={slides[step].img} className="absolute inset-0 w-full h-[60%] object-cover transition-all duration-500" alt="Background" />
+                    <div className="absolute inset-0 h-[60%] bg-gradient-to-b from-black/30 to-white"></div>
+                    
+                    <div className="mt-auto h-[45%] bg-white rounded-t-3xl relative z-10 p-6 flex flex-col items-center text-center shadow-2xl">
+                        <div className="flex gap-2 mb-6">
+                            {slides.map((_, i) => (
+                                <div key={i} className={`h-2 rounded-full transition-all duration-300 ${i === step ? 'w-8 bg-jungleDark' : 'w-2 bg-gray-300'}`} />
+                            ))}
+                        </div>
+                        <h1 className="text-2xl font-bold text-gray-900 mb-3 font-serif">{slides[step].title}</h1>
+                        <p className="text-gray-600 mb-8 px-4 text-sm leading-relaxed">{slides[step].text}</p>
+                        
+                        <button 
+                            onClick={() => step < 2 ? setStep(step+1) : onComplete()}
+                            className="w-full bg-warmOrange text-white py-4 rounded-2xl font-semibold text-lg shadow-lg active:scale-95 transition-transform"
+                        >
+                            {step < 2 ? 'Siguiente' : 'Empezar mi aventura'}
+                        </button>
+                        {step < 2 && (
+                            <button onClick={onComplete} className="mt-4 text-gray-500 font-medium text-sm">Omitir</button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // VISTA 2: INICIO (HOME)
+        const HomeView = ({ setCurrentView, setSelectedPlace, toggleFavorite, favorites }) => (
+            <div className="pb-24 bg-[#f9fafb] min-h-full fade-in overflow-y-auto scrollbar-hide">
+                <div className="bg-jungleDark text-white p-6 rounded-b-3xl shadow-md">
+                    <div className="flex justify-between items-center mb-6">
+                        <div>
+                            <h1 className="text-2xl font-bold font-serif tracking-tight">SelvaViva</h1>
+                            <p className="text-xs opacity-80 flex items-center gap-1 mt-1">
+                                <Icon name="location-dot" className="text-[10px]"/> Chanchamayo, Junín
+                            </p>
+                        </div>
+                        <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm shadow-inner">
+                            <Icon name="user" className="text-sm" />
+                        </div>
+                    </div>
+                    
+                    <div className="bg-white/10 p-5 rounded-2xl border border-white/20 backdrop-blur-md">
+                        <h2 className="text-lg font-semibold mb-1">¿Qué aventura vivirás hoy?</h2>
+                        <p className="text-xs opacity-90 mb-4 leading-relaxed">Crea una ruta a tu medida según tu tiempo y presupuesto.</p>
+                        <button 
+                            onClick={() => setCurrentView('planner')}
+                            className="w-full bg-sunYellow text-jungleDark py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform text-sm"
+                        >
+                            <Icon name="compass" className="text-lg" /> Crear mi ruta inteligente
+                        </button>
+                    </div>
+                </div>
+
+                <div className="px-5 -mt-4 relative z-10">
+                    <div className="bg-white rounded-2xl shadow-sm p-3.5 flex items-center gap-3 border border-gray-100">
+                        <Icon name="magnifying-glass" className="text-gray-400" />
+                        <input type="text" placeholder="Buscar cataratas, fincas..." className="w-full outline-none text-gray-700 bg-transparent text-sm" />
+                    </div>
+                </div>
+
+                <div className="px-5 mt-8">
+                    <h3 className="text-lg font-bold text-gray-800 mb-4 font-serif">Explorar categorías</h3>
+                    <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                        {[
+                            { icon: 'tree', name: 'Naturaleza', color: 'bg-green-100 text-green-700' },
+                            { icon: 'mug-hot', name: 'Ruta Café', color: 'bg-amber-100 text-amber-700' },
+                            { icon: 'utensils', name: 'Comida', color: 'bg-orange-100 text-orange-700' },
+                            { icon: 'camera', name: 'Miradores', color: 'bg-blue-100 text-blue-700' }
+                        ].map((cat, i) => (
+                            <div key={i} className="flex flex-col items-center min-w-[72px]">
+                                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-2 shadow-sm ${cat.color}`}>
+                                    <Icon name={cat.icon} className="text-xl" />
+                                </div>
+                                <span className="text-[10px] font-medium text-gray-600 uppercase tracking-wide">{cat.name}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="px-5 mt-4">
+                    <div className="flex justify-between items-end mb-4">
+                        <h3 className="text-lg font-bold text-gray-800 font-serif">Recomendados para ti</h3>
+                        <span className="text-xs text-riverTeal font-bold uppercase cursor-pointer">Ver más</span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4">
+                        {MOCK_PLACES.slice(0, 3).map(place => (
+                            <div 
+                                key={place.id} 
+                                onClick={() => { setSelectedPlace(place); setCurrentView('placeDetail'); }}
+                                className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex h-32 active:scale-[0.98] transition-transform cursor-pointer"
+                            >
+                                <img src={place.image} alt={place.name} className="w-32 h-full object-cover" />
+                                <div className="p-3 flex flex-col justify-between flex-1">
+                                    <div>
+                                        <div className="flex justify-between items-start">
+                                            <h4 className="font-bold text-gray-800 text-sm leading-tight mb-1 pr-2">{place.name}</h4>
+                                            <span className="text-xs font-bold text-warmOrange flex items-center gap-1 shrink-0">
+                                                ★ {place.rating}
+                                            </span>
+                                        </div>
+                                        <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md inline-block uppercase">{place.category}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center mt-2">
+                                        <span className="text-xs text-gray-700 font-bold">Desde S/ {place.price}</span>
+                                        <button onClick={(e) => { e.stopPropagation(); toggleFavorite(place.id); }} className="p-2 z-10 -mr-2 -mb-2">
+                                            <Icon solid={favorites.includes(place.id)} name="heart" className={favorites.includes(place.id) ? "text-warmOrange" : "text-gray-300"} />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        // VISTA 3: PLANIFICADOR (WIZARD)
+        const PlannerView = ({ onBack, onGenerate }) => {
+            const [step, setStep] = useState(1);
+            const [plannerData, setPlannerData] = useState({ duration: '', budget: '', companions: '', interests: [] });
+            
+            const updateData = (field, value) => setPlannerData(prev => ({ ...prev, [field]: value }));
+            const toggleInterest = (val) => {
+                setPlannerData(prev => {
+                    const list = prev.interests;
+                    return { ...prev, interests: list.includes(val) ? list.filter(i => i !== val) : [...list, val] };
+                });
+            };
+
+            const nextStep = () => step < 4 ? setStep(step + 1) : onGenerate(plannerData);
+
+            return (
+                <div className="h-full bg-white flex flex-col fade-in">
+                    <div className="p-5 flex items-center border-b border-gray-100">
+                        <button onClick={() => step > 1 ? setStep(step - 1) : onBack()} className="p-2 -ml-2 rounded-full hover:bg-gray-100">
+                            <Icon name="chevron-left" className="text-gray-700 text-xl"/>
+                        </button>
+                        <div className="flex-1 ml-4">
+                            <div className="h-1.5 bg-gray-100 rounded-full w-full overflow-hidden">
+                                <div className="h-full bg-leafGreen transition-all duration-300" style={{ width: `${(step/4)*100}%` }}></div>
+                            </div>
+                        </div>
+                        <span className="ml-4 text-xs font-bold text-gray-400">{step}/4</span>
+                    </div>
+
+                    <div className="flex-1 p-6 overflow-y-auto scrollbar-hide">
+                        {step === 1 && (
+                            <div className="fade-in">
+                                <h2 className="text-2xl font-bold font-serif text-gray-800 mb-2">¿Cuánto tiempo tienes?</h2>
+                                <p className="text-sm text-gray-500 mb-6">Calcularemos la ruta perfecta para ti.</p>
+                                <div className="space-y-3">
+                                    {['Medio día', 'Un día completo', 'Dos días', 'Fin de semana largo'].map(opt => (
+                                        <button key={opt} onClick={() => updateData('duration', opt)}
+                                            className={`w-full p-4 rounded-2xl border-2 text-left flex justify-between items-center transition-all ${plannerData.duration === opt ? 'border-leafGreen bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}
+                                        >
+                                            <span className={`font-medium ${plannerData.duration === opt ? 'text-jungleDark' : 'text-gray-700'}`}>{opt}</span>
+                                            {plannerData.duration === opt && <Icon name="circle-check" className="text-leafGreen text-xl" />}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 2 && (
+                            <div className="fade-in">
+                                <h2 className="text-2xl font-bold font-serif text-gray-800 mb-2">Tu presupuesto</h2>
+                                <p className="text-sm text-gray-500 mb-6">Por persona (sin hospedaje).</p>
+                                <div className="space-y-3">
+                                    {['Económico (Menos de S/50)', 'Moderado (S/50 - S/120)', 'Premium (Más de S/120)'].map(opt => (
+                                        <button key={opt} onClick={() => updateData('budget', opt)}
+                                            className={`w-full p-4 rounded-2xl border-2 text-left flex justify-between items-center transition-all ${plannerData.budget === opt ? 'border-leafGreen bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}
+                                        >
+                                            <span className={`font-medium text-sm ${plannerData.budget === opt ? 'text-jungleDark' : 'text-gray-700'}`}>{opt}</span>
+                                            {plannerData.budget === opt && <Icon name="circle-check" className="text-leafGreen text-xl" />}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 3 && (
+                            <div className="fade-in">
+                                <h2 className="text-2xl font-bold font-serif text-gray-800 mb-2">¿Con quién viajas?</h2>
+                                <p className="text-sm text-gray-500 mb-6">Para ajustar el nivel de aventura.</p>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {[
+                                        { id:'Solo', icon: 'user' },
+                                        { id:'Pareja', icon: 'heart' },
+                                        { id:'Amigos', icon: 'user-group' },
+                                        { id:'Familia', icon: 'users' } // Usando users standard o user-group
+                                    ].map(opt => (
+                                        <button key={opt.id} onClick={() => updateData('companions', opt.id)}
+                                            className={`p-4 py-6 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all ${plannerData.companions === opt.id ? 'border-leafGreen bg-green-50 text-jungleDark' : 'border-gray-100 text-gray-500'}`}
+                                        >
+                                            <Icon solid={plannerData.companions === opt.id} name={opt.icon} className="text-2xl"/>
+                                            <span className="font-bold text-sm text-center">{opt.id}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 4 && (
+                            <div className="fade-in">
+                                <h2 className="text-2xl font-bold font-serif text-gray-800 mb-2">¿Qué te interesa?</h2>
+                                <p className="text-sm text-gray-500 mb-6">Selecciona los que quieras (Opcional).</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {['Cataratas', 'Ruta del Café', 'Caminatas', 'Gastronomía', 'Aventura', 'Fotografía', 'Relajación'].map(opt => {
+                                        const isSelected = plannerData.interests.includes(opt);
+                                        return (
+                                            <button key={opt} onClick={() => toggleInterest(opt)}
+                                                className={`px-4 py-2.5 rounded-full border text-sm font-semibold transition-all ${isSelected ? 'bg-riverTeal text-white border-riverTeal shadow-md' : 'bg-white text-gray-600 border-gray-200'}`}
+                                            >
+                                                {opt}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="p-5 border-t border-gray-100 bg-white shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)] z-10">
+                        <button 
+                            onClick={nextStep}
+                            disabled={(step === 1 && !plannerData.duration) || (step === 2 && !plannerData.budget) || (step === 3 && !plannerData.companions)}
+                            className="w-full bg-jungleDark disabled:bg-gray-200 disabled:text-gray-400 text-white py-4 rounded-2xl font-bold text-base flex items-center justify-center gap-2 shadow-lg transition-colors"
+                        >
+                            {step === 4 ? 'Generar mi ruta mágica' : 'Continuar'} 
+                            {step !== 4 && <Icon name="chevron-right" />}
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // VISTA 4: ITINERARIO GENERADO
+        const ItineraryView = ({ route, setCurrentView, setSelectedPlace }) => {
+            if (!route) return null;
+            
+            return (
+                <div className="min-h-full bg-gray-50 pb-24 overflow-y-auto scrollbar-hide fade-in">
+                    <div className="bg-jungleDark text-white pt-8 pb-14 px-6 rounded-b-3xl relative overflow-hidden">
+                        <Icon name="compass" className="absolute -top-4 -right-4 text-white/5 text-9xl" />
+                        <button onClick={() => setCurrentView('home')} className="p-2 -ml-2 rounded-full bg-white/10 w-fit mb-4 backdrop-blur-sm relative z-10">
+                            <Icon name="chevron-left" className="text-xl" />
+                        </button>
+                        <div className="relative z-10">
+                            <span className="bg-sunYellow text-jungleDark text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">Tu ruta está lista</span>
+                            <h2 className="text-3xl font-bold font-serif mt-4 leading-tight">Aventura en Chanchamayo</h2>
+                            <p className="opacity-90 mt-2 text-sm flex gap-3 font-medium">
+                                <span><Icon name="user-group" className="mr-1 opacity-70"/> {route.profile.companions}</span>
+                                <span><Icon name="clock" className="mr-1 opacity-70"/> {route.profile.duration}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="px-5 -mt-8 relative z-20">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-5 flex justify-between items-center">
+                            <div>
+                                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Presupuesto Estimado</p>
+                                <p className="text-2xl font-black text-warmOrange">S/ {route.totalCost}</p>
+                            </div>
+                            <div className="flex gap-2">
+                                <button className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition"><Icon name="download" /></button>
+                                <button className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center hover:bg-green-100 transition"><Icon name="share-nodes" /></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="px-6 mt-8">
+                        <h3 className="text-lg font-bold font-serif text-gray-800 mb-6">Itinerario: Día 1</h3>
+                        <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-gray-300 before:to-transparent">
+                            {route.days[0].activities.map((act, idx) => (
+                                <div key={idx} className="relative flex items-start gap-4">
+                                    <div className="w-10 h-10 rounded-full bg-white border-[3px] border-leafGreen shrink-0 z-10 flex items-center justify-center text-leafGreen shadow-sm">
+                                        <Icon name={act.type === 'Alimentación' ? 'utensils' : 'compass'} className="text-sm"/>
+                                    </div>
+                                    <div 
+                                        onClick={() => { setSelectedPlace(act.place); setCurrentView('placeDetail'); }}
+                                        className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 w-full active:scale-[0.98] transition-transform cursor-pointer"
+                                    >
+                                        <div className="flex justify-between items-start mb-2">
+                                            <span className="text-[10px] font-bold text-riverTeal bg-teal-50 px-2 py-1 rounded-md uppercase tracking-wide">{act.time}</span>
+                                            <span className="text-xs font-bold text-gray-500 bg-gray-50 px-2 py-1 rounded">S/ {act.cost}</span>
+                                        </div>
+                                        <h4 className="font-bold text-gray-800 text-base leading-tight mb-1.5">{act.place.name}</h4>
+                                        <p className="text-xs text-gray-500 flex items-center gap-1 mb-3 font-medium">
+                                            <Icon name="clock" className="text-gray-400"/> {act.duration} aprox.
+                                        </p>
+                                        {act.note && (
+                                            <div className="bg-orange-50/50 border border-orange-100 text-orange-800 text-[11px] p-2 rounded-lg flex items-start gap-2 font-medium">
+                                                <Icon name="circle-info" className="shrink-0 mt-0.5 opacity-70"/> <span>{act.note}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    
+                    {/* Botón flotante para guardar ruta offline */}
+                    <div className="absolute bottom-6 left-0 right-0 px-6 z-30 pointer-events-none">
+                        <button className="w-full bg-jungleDark text-white py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-2xl pointer-events-auto active:scale-95 transition-transform">
+                            <Icon name="download" /> Guardar ruta (Modo Offline)
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // VISTA 5: DETALLE DE LUGAR
+        const PlaceDetailView = ({ place, setCurrentView, toggleFavorite, favorites }) => {
+            if (!place) return null;
+            return (
+                <div className="min-h-full bg-white pb-24 overflow-y-auto scrollbar-hide fade-in">
+                    <div className="relative h-72">
+                        <img src={place.image} className="w-full h-full object-cover" alt={place.name} />
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80"></div>
+                        
+                        <div className="absolute top-6 left-5 right-5 flex justify-between">
+                            <button onClick={() => setCurrentView('home')} className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/10">
+                                <Icon name="chevron-left" className="text-lg" />
+                            </button>
+                            <button onClick={() => toggleFavorite(place.id)} className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/10">
+                                <Icon solid={favorites.includes(place.id)} name="heart" className={favorites.includes(place.id) ? "text-warmOrange" : ""} />
+                            </button>
+                        </div>
+
+                        <div className="absolute bottom-6 left-6 right-6">
+                            <div className="flex items-center gap-2 mb-3">
+                                <span className="bg-sunYellow text-jungleDark text-[10px] font-extrabold px-2 py-1 rounded uppercase tracking-wide">{place.category}</span>
+                                <span className="bg-black/40 backdrop-blur-md text-white text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+                                    <Icon name="star" className="text-sunYellow text-[8px]"/> {place.rating}
+                                </span>
+                            </div>
+                            <h1 className="text-3xl font-bold text-white font-serif leading-tight shadow-sm">{place.name}</h1>
+                        </div>
+                    </div>
+
+                    <div className="p-6">
+                        <div className="flex gap-4 border-b border-gray-100 pb-5 mb-6">
+                            <div className="flex-1">
+                                <p className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 font-bold">Estado actual</p>
+                                <div className="flex items-center gap-1.5 text-leafGreen font-bold text-sm">
+                                    <Icon name="circle-check" /> {place.status}
+                                </div>
+                            </div>
+                            <div className="flex-1 border-l border-gray-100 pl-4">
+                                <p className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 font-bold">Precio ref.</p>
+                                <p className="font-black text-sm text-gray-800">S/ {place.price} <span className="text-[10px] font-medium text-gray-400">/pers</span></p>
+                            </div>
+                        </div>
+
+                        <h3 className="font-bold text-gray-800 mb-4 font-serif text-lg">Detalles de la experiencia</h3>
+                        <div className="grid grid-cols-2 gap-y-5 gap-x-2 mb-8">
+                            <div className="flex items-start gap-3">
+                                <div className="bg-teal-50 text-riverTeal p-2 rounded-lg shrink-0"><Icon name="location-dot" /></div>
+                                <div><p className="text-[10px] text-gray-500 font-bold uppercase">Ubicación</p><p className="text-sm font-semibold text-gray-800">{place.district}</p></div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <div className="bg-teal-50 text-riverTeal p-2 rounded-lg shrink-0"><Icon name="clock" /></div>
+                                <div><p className="text-[10px] text-gray-500 font-bold uppercase">Duración</p><p className="text-sm font-semibold text-gray-800">{place.duration / 60} horas</p></div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <div className="bg-teal-50 text-riverTeal p-2 rounded-lg shrink-0"><Icon name="circle-exclamation" /></div>
+                                <div><p className="text-[10px] text-gray-500 font-bold uppercase">Dificultad</p><p className="text-sm font-semibold text-gray-800">{place.difficulty}</p></div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <div className="bg-teal-50 text-riverTeal p-2 rounded-lg shrink-0"><Icon name="user-group" /></div>
+                                <div><p className="text-[10px] text-gray-500 font-bold uppercase">Ideal para</p><p className="text-sm font-semibold text-gray-800">{place.suitableFor[0]}</p></div>
+                            </div>
+                        </div>
+
+                        <div className="mb-8">
+                            <h3 className="font-bold text-gray-800 mb-3 font-serif text-lg">Sobre el lugar</h3>
+                            <p className="text-gray-600 text-sm leading-relaxed">
+                                Un lugar increíble en el corazón de Chanchamayo. Perfecto para desconectar de la rutina y conectar con la naturaleza amazónica. Se recomienda llevar ropa ligera y disposición para la aventura.
+                            </p>
+                            <div className="flex flex-wrap gap-2 mt-5">
+                                {place.tags.map(tag => (
+                                    <span key={tag} className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider">{tag}</span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Fixed Bottom Action Bar */}
+                    <div className="absolute bottom-0 left-0 right-0 p-5 bg-white border-t border-gray-100 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)] flex gap-3">
+                        <button className="flex-1 bg-leafGreen text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform text-sm">
+                            <Icon name="whatsapp" className="fab" /> Contactar
+                        </button>
+                        <button className="flex-1 bg-white border-2 border-jungleDark text-jungleDark py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform text-sm">
+                            <Icon name="plus" /> Agregar a ruta
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // COMPONENTE PRINCIPAL (APP)
+        const App = () => {
+            const [currentView, setCurrentView] = useState('onboarding');
+            const [selectedPlace, setSelectedPlace] = useState(null);
+            const [generatedRoute, setGeneratedRoute] = useState(null);
+            const [favorites, setFavorites] = useState([]);
+
+            // Simular carga de localStorage
+            useEffect(() => {
+                const hasSeen = localStorage.getItem('selvaviva_onboarding');
+                if (hasSeen) setCurrentView('home');
+            }, []);
+
+            const completeOnboarding = () => {
+                localStorage.setItem('selvaviva_onboarding', 'true');
+                setCurrentView('home');
+            };
+
+            // Lógica simulada de generación de ruta (Algoritmo MVP)
+            const generateItinerary = (plannerData) => {
+                let totalCost = 0;
+                const day1 = [];
+                
+                // Desayuno
+                const breakfast = MOCK_PLACES.find(p => p.id === 4);
+                if(breakfast) {
+                    day1.push({ time: '08:00 AM', type: 'Alimentación', place: breakfast, cost: breakfast.price, duration: '1 hora' });
+                    totalCost += breakfast.price;
+                }
+                
+                // Actividad de Mañana
+                let morningActivity = MOCK_PLACES.find(p => p.category === 'Naturaleza' || p.category === 'Aventura');
+                if(plannerData.interests.includes('Ruta del Café')) {
+                    morningActivity = MOCK_PLACES.find(p => p.id === 2); // Finca Aroma Verde
+                }
+                if(morningActivity) {
+                    day1.push({ time: '09:30 AM', type: 'Actividad', place: morningActivity, cost: morningActivity.price, duration: `${morningActivity.duration / 60} horas`, note: 'Llevar agua y repelente.' });
+                    totalCost += morningActivity.price;
+                }
+
+                // Almuerzo
+                const lunch = MOCK_PLACES.find(p => p.id === 7);
+                if(lunch) {
+                    day1.push({ time: '01:00 PM', type: 'Alimentación', place: lunch, cost: lunch.price, duration: '1.5 horas' });
+                    totalCost += lunch.price;
+                }
+
+                // Actividad de Tarde
+                const afternoon = MOCK_PLACES.find(p => p.id === 3);
+                if(afternoon) {
+                    day1.push({ time: '03:30 PM', type: 'Relajación', place: afternoon, cost: afternoon.price, duration: '1 hora' });
+                    totalCost += afternoon.price;
+                }
+
+                // Guardar estado y redirigir
+                setGeneratedRoute({
+                    days: [{ day: 1, activities: day1 }],
+                    totalCost: totalCost + 20, // Suma S/20 fijos por pasajes simulados
+                    profile: plannerData
+                });
+                
+                setCurrentView('itinerary');
+            };
+
+            const toggleFavorite = (id) => {
+                setFavorites(prev => prev.includes(id) ? prev.filter(fId => fId !== id) : [...prev, id]);
+            };
+
+            return (
+                <div className="w-full max-w-md bg-white relative overflow-hidden font-sans text-gray-900 shadow-2xl h-[100dvh] sm:h-[850px] sm:max-h-[95vh] sm:rounded-[2.5rem] sm:border-[8px] sm:border-gray-900">
+                    
+                    {/* View Router Renderizando los Sub-Componentes */}
+                    <div className="h-full overflow-hidden bg-white">
+                        {currentView === 'onboarding' && <Onboarding onComplete={completeOnboarding} />}
+                        {currentView === 'home' && <HomeView setCurrentView={setCurrentView} setSelectedPlace={setSelectedPlace} toggleFavorite={toggleFavorite} favorites={favorites} />}
+                        {currentView === 'planner' && <PlannerView onBack={() => setCurrentView('home')} onGenerate={generateItinerary} />}
+                        {currentView === 'itinerary' && <ItineraryView route={generatedRoute} setCurrentView={setCurrentView} setSelectedPlace={setSelectedPlace} />}
+                        {currentView === 'placeDetail' && <PlaceDetailView place={selectedPlace} setCurrentView={setCurrentView} toggleFavorite={toggleFavorite} favorites={favorites} />}
+                    </div>
+
+                    {/* Bottom Navigation Bar (Oculta en ciertas pantallas) */}
+                    {!['onboarding', 'planner', 'placeDetail'].includes(currentView) && (
+                        <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-6 py-4 flex justify-between items-center z-50 rounded-t-3xl shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
+                            <button onClick={() => setCurrentView('home')} className={`flex flex-col items-center gap-1.5 transition-colors ${currentView === 'home' ? 'text-jungleDark' : 'text-gray-400'}`}>
+                                <Icon name="house" className="text-xl" />
+                                <span className="text-[10px] font-bold">Inicio</span>
+                            </button>
+                            <button onClick={() => setCurrentView('planner')} className={`flex flex-col items-center gap-1.5 transition-colors ${currentView === 'planner' ? 'text-jungleDark' : 'text-gray-400'}`}>
+                                <Icon name="compass" className="text-xl" />
+                                <span className="text-[10px] font-bold">Planear</span>
+                            </button>
+                            <button className="flex flex-col items-center gap-1.5 text-gray-400 opacity-60 relative">
+                                <Icon name="map" className="text-xl" />
+                                <span className="text-[10px] font-bold">Mapa</span>
+                                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-warmOrange rounded-full border-2 border-white"></span>
+                            </button>
+                            <button className="flex flex-col items-center gap-1.5 text-gray-400 relative">
+                                <Icon name="heart" className="text-xl" />
+                                <span className="text-[10px] font-bold">Favoritos</span>
+                                {favorites.length > 0 && (
+                                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[9px] font-black w-4 h-4 flex items-center justify-center rounded-full shadow-sm">
+                                        {favorites.length}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
